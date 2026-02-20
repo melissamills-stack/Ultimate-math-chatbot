@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Ultimate Math Chatbot</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .chat-container {
+            width: 500px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.15);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-box {
+            padding: 15px;
+            height: 500px;
+            overflow-y: auto;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .input-area {
+            display: flex;
+        }
+
+        input {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 0 0 0 10px;
+            outline: none;
+        }
+
+        button {
+            padding: 10px;
+            border: none;
+            background: #4CAF50;
+            color: white;
+            cursor: pointer;
+            border-radius: 0 0 10px 0;
+        }
+
+        .user-message {
+            text-align: right;
+            margin: 5px 0;
+            color: blue;
+        }
+
+        .bot-message {
+            text-align: left;
+            margin: 5px 0;
+            color: green;
+        }
+
+        .bot-message pre {
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <div class="chat-box" id="chatBox"></div>
+
+    <div class="input-area">
+        <input type="text" id="userInput" placeholder="Type equation or arithmetic..." />
+        <button onclick="sendMessage()">Send</button>
+    </div>
+</div>
+
+<script>
+function sendMessage() {
+    const inputField = document.getElementById("userInput");
+    const message = inputField.value.trim();
+    if (!message) return;
+
+    const chatBox = document.getElementById("chatBox");
+
+    // Show user message
+    chatBox.innerHTML += "<div class='user-message'>" + message + "</div>";
+
+    // Generate bot response
+    const response = processInput(message);
+
+    // Show bot response
+    chatBox.innerHTML += "<div class='bot-message'><pre>" + response + "</pre></div>";
+
+    inputField.value = "";
+    chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+// Main input processor
+function processInput(input) {
+    try {
+        input = input.replace(/\s+/g, "");
+
+        // If it contains '=' → equation
+        if(input.includes("=")){
+            if(input.includes("x^2")) return solveQuadratic(input);
+            else return solveLinear(input);
+        } else {
+            return solveArithmetic(input);
+        }
+    } catch(e){
+        return "Sorry, I couldn't process that input.";
+    }
+}
+
+// Arithmetic solver
+function solveArithmetic(input) {
+    try {
+        input = input.replace(/sqrt/g, "Math.sqrt")
+                     .replace(/sin/g, "Math.sin")
+                     .replace(/cos/g, "Math.cos")
+                     .replace(/tan/g, "Math.tan")
+                     .replace(/pi/g, "Math.PI")
+                     .replace(/e/g, "Math.E");
+
+        const result = eval(input);
+        return "Arithmetic Result: " + result;
+    } catch(e) {
+        return "Invalid arithmetic expression.";
+    }
+}
+
+// Linear equation solver
+function solveLinear(equation){
+    try {
+        equation = equation.replace("=","");
+        let xCoeff = 0, constant = 0;
+
+        function parseSide(side, sign=1){
+            let terms = side.match(/([+-]?[^+-]+)/g);
+            terms.forEach(term => {
+                if(term.includes("x")){
+                    let coeff = term.replace("x","") || "1";
+                    if(coeff === "+") coeff = "1";
+                    if(coeff === "-") coeff = "-1";
+                    xCoeff += sign * parseFloat(coeff);
+                } else {
+                    constant += sign * parseFloat(term);
+                }
+            });
+        }
+
+        let sides = equation.split(/(?=[=])/);
+        if(sides.length !== 2){
+            sides = equation.split("=");
+        }
+
+        parseSide(sides[0], 1);
+        parseSide(sides[1], -1);
+
+        if(xCoeff === 0) return "No solution or infinite solutions.";
+
+        let x = -constant / xCoeff;
+        return "Linear Equation:\nx = " + x;
+    } catch(e){
+        return "Error solving linear equation.";
+    }
+}
+
+// Quadratic equation solver
+function solveQuadratic(equation){
+    try {
+        equation = equation.replace(/\s+/g, "").replace("=0","");
+        let aMatch = equation.match(/([+-]?\d*)x\^2/);
+        let bMatch = equation.match(/([+-]?\d*)x(?!\^)/);
+        let cMatch = equation.match(/([+-]?\d+)(?![x\d^])/);
+
+        let a = aMatch ? parseFloat(aMatch[1]===""||aMatch[1]==="+"?"1":aMatch[1]==="-"?"-1":aMatch[1]) : 0;
+        let b = bMatch ? parseFloat(bMatch[1]===""||bMatch[1]==="+"?"1":bMatch[1]==="-"?"-1":bMatch[1]) : 0;
+        let c = cMatch ? parseFloat(cMatch[1]) : 0;
+
+        if(a === 0) return "This is not quadratic (a=0).";
+
+        let steps = "Solving " + a + "x^2 + " + b + "x + " + c + " = 0\n";
+        let D = b*b - 4*a*c;
+        steps += "Step 1: Calculate discriminant D = b^2 - 4ac\n";
+        steps += "D = " + b + "^2 - 4*" + a + "*" + c + " = " + D + "\n";
+
+        if(D > 0){
+            let x1 = (-b + Math.sqrt(D)) / (2*a);
+            let x2 = (-b - Math.sqrt(D)) / (2*a);
+            steps += "Step 2: Roots are real and distinct\n";
+            steps += "x1 = " + x1 + "\n";
+            steps += "x2 = " + x2 + "\n";
+        } else if(D === 0){
+            let x = -b/(2*a);
+            steps += "Step 2: Roots are real and equal\n";
+            steps += "x = " + x + "\n";
+        } else {
+            let real = (-b/(2*a)).toFixed(2);
+            let imag = (Math.sqrt(-D)/(2*a)).toFixed(2);
+            steps += "Step 2: Roots are complex\n";
+            steps += "x1 = " + real + " + " + imag + "i\n";
+            steps += "x2 = " + real + " - " + imag + "i\n";
+        }
+        return steps;
+
+    } catch(e){
+        return "Error solving quadratic equation.";
+    }
+}
+
+// Press Enter to send message
+document.getElementById("userInput").addEventListener("keypress", function(event){
+    if(event.key === "Enter") sendMessage();
+});
+</script>
+
+</body>
+</html>
